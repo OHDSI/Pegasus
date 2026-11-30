@@ -429,8 +429,8 @@ uploadConceptSets <- function(conceptSets,
   newConceptSets <- conceptSets |>
     filter(is.na(.data$conceptSetId))
   message(sprintf("Skipping %d of %d concept sets that already have a concept set ID.",
-                   nrow(conceptSets) - nrow(newConceptSets),
-                   nrow(conceptSets)))
+                  nrow(conceptSets) - nrow(newConceptSets),
+                  nrow(conceptSets)))
 
   sql <- "
     SELECT concept_set_name,
@@ -1200,7 +1200,7 @@ downloadCohortDefinition <- function(phenotypeIds = NULL,
 
 #' Update phenotype status
 #'
-#' @param phenotypes A tibble with at least one columns: `phenotypeName`
+#' @template Phenotypes
 #' @param draft Whether the clinical definition should be considered a draft (1) or not (0). Not used when already
 #'              specified in `phenotypes`.
 #' @param valid Whether the entries are still considered valid (1). Not used when already specified in `phenotypes`.
@@ -1210,16 +1210,16 @@ downloadCohortDefinition <- function(phenotypeIds = NULL,
 #' Returns nothing. Is executed for uploading the data to the server.
 #'
 #' @export
-updatePhenotypes <- function(phenotypes,
-                             draft = 0,
-                             valid = 1,
-                             pegasusConnection = NULL,
-                             pegasusConnectionDetails = NULL,
-                             pegasusDatabaseSchema) {
+updatePhenotypeStatus <- function(phenotypes,
+                                  draft = 0,
+                                  valid = 1,
+                                  pegasusConnection = NULL,
+                                  pegasusConnectionDetails = NULL,
+                                  pegasusDatabaseSchema) {
   errorMessages <- checkmate::makeAssertCollection()
   checkmate::assertDataFrame(phenotypes, min.rows = 1, add = errorMessages)
   checkmate::assertNames(colnames(phenotypes), must.include = c(
-    "phenotypeName"
+    "phenotypeId"
   ), add = errorMessages)
   checkmate::assertInt(draft, lower = 0, upper = 1, add = errorMessages)
   checkmate::assertInt(valid, lower = 0, upper = 1, add = errorMessages)
@@ -1248,15 +1248,9 @@ updatePhenotypes <- function(phenotypes,
     database_schema = pegasusDatabaseSchema,
     snakeCaseToCamelCase = TRUE
   )
-  if ("phenotypeId" %in% colnames(phenotypes)) {
-    currentAndNewStatus <- phenotypes |>
-      select("phenotypeId", "phenotypeName") |>
-      left_join(currentStatus, by = join_by("phenotypeId"))
-  } else {
-    currentAndNewStatus <- phenotypes |>
-      select("phenotypeName") |>
-      left_join(currentStatus, by = join_by("phenotypeName"))
-  }
+  currentAndNewStatus <- phenotypes |>
+    select("phenotypeId", "phenotypeName") |>
+    left_join(currentStatus, by = join_by("phenotypeId"))
   missing <- currentAndNewStatus |>
     filter(is.na(.data$draft))
   if (nrow(missing) > 0) {
@@ -1293,6 +1287,71 @@ updatePhenotypes <- function(phenotypes,
     )
     message(sprintf("Uploaded the valid field for %d record(s)", nrow(toUpdateValid)))
   }
+  invisible(NULL)
+}
+
+#' Update phenotype name
+#'
+#' @param phenotypeId The ID of the phenotype
+#' @param newPhenotypeName The new name of the phenotype
+#' @template PegasusConnectionDetails
+#'
+#' @returns
+#' Returns nothing. Is executed for uploading the data to the server.
+#'
+#' @export
+updatePhenotypeName <- function(phenotypeId,
+                                newPhenotypeName,
+                                pegasusConnection = NULL,
+                                pegasusConnectionDetails = NULL,
+                                pegasusDatabaseSchema) {
+  errorMessages <- checkmate::makeAssertCollection()
+  checkmate::assertInt(phenotypeId, add = errorMessages)
+  checkmate::assertCharacter(newPhenotypeName, len = 1, add = errorMessages)
+  checkmate::assertClass(pegasusConnection, "DatabaseConnectorConnection", null.ok = TRUE, add = errorMessages)
+  checkmate::assertClass(pegasusConnectionDetails, "ConnectionDetails", null.ok = TRUE, add = errorMessages)
+  checkmate::assertCharacter(pegasusDatabaseSchema, len = 1, add = errorMessages)
+  checkmate::reportAssertions(errorMessages)
+  if (is.null(pegasusConnection) && is.null(pegasusConnectionDetails)) {
+    stop("Must provide either pegasusConnection or pegasusConnectionDetails")
+  }
+  if (is.null(pegasusConnection)) {
+    pegasusConnection <- DatabaseConnector::connect(pegasusConnectionDetails)
+    on.exit(DatabaseConnector::disconnect(pegasusConnection))
+  }
+
+  sql <- "
+    SELECT phenotype_id,
+      phenotype_name
+    FROM @database_schema.phenotype
+    WHERE phenotype_id = @phenotype_id;
+  "
+  currentName <- DatabaseConnector::renderTranslateQuerySql(
+    connection = pegasusConnection,
+    sql = sql,
+    database_schema = pegasusDatabaseSchema,
+    phenotype_id = phenotypeId,
+    snakeCaseToCamelCase = TRUE
+  )
+
+  if (nrow(currentName) == 0) {
+    stop(sprintf("Phenotype ID not found in database: %d", phenotypeId))
+  }
+
+  message(sprintf("Renaming '%s' to '%s'", currentName$phenotypeName, newPhenotypeName))
+
+  sql <- "
+    UPDATE @database_schema.phenotype
+    SET phenotype_name = @phenotype_name
+    WHERE phenotype_id = @phenotype_id;
+  "
+  DatabaseConnector::renderTranslateExecuteSql(
+    connection = pegasusConnection,
+    sql = sql,
+    database_schema = pegasusDatabaseSchema,
+    phenotype_name = quoteSqlString(newPhenotypeName),
+    phenotype_id = phenotypeId
+  )
   invisible(NULL)
 }
 

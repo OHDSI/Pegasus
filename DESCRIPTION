@@ -15,7 +15,6 @@ Authors@R: c(
 Maintainer: Martijn Schuemie <schuemie@ohdsi.org>
 Description: Phenotype Evaluation and Generation by AI-assisted Synthesis & User Specifications (Pegasus).
 License: Apache License 2.0
-VignetteBuilder: knitr
 URL: https://ohdsi.github.io/Pegasus/, https://github.com/OHDSI/Pegasus
 BugReports: https://github.com/OHDSI/Pegasus/issues
 Depends:
@@ -32,7 +31,7 @@ Imports:
 	Capr,
 	CirceR,
 	CohortGenerator,
-	Keeper,
+	Keeper (>= 2.3.0),
 	ParallelLogger, 
 	SqlRender, 
 	ellmer, 
@@ -54,7 +53,7 @@ Suggests:
 	PhenotypeTemplates
 Remotes:
   ohdsi/Phenelope,
-  ohdsi/Keeper,
+  ohdsi/Keeper@develop,
   ohdsi/Capr,
   ohdsi/ROhdsiWebApi,
   ohdsi/PhenotypeTemplates
