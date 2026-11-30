@@ -23,10 +23,8 @@ Depends:
 Imports:
 	readr,
 	dplyr,
-	rlang,
 	checkmate,
 	SnowballC,
-	digest,
 	Phenelope (>= 0.2.2),
 	Capr,
 	CirceR,
@@ -35,15 +33,12 @@ Imports:
 	ParallelLogger, 
 	SqlRender, 
 	ellmer, 
-	httr, 
 	jsonlite,
-  purrr,
-  tidyr,
 	R6,
 	callr,
-	bit64,
 	ROhdsiWebApi
 Suggests:
+	bit64,
 	testthat,
 	duckdb,
 	keyring,

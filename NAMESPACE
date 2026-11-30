@@ -47,5 +47,4 @@ importFrom(ellmer,
   type_object,
   type_string
 )
-importFrom(rlang,.data)
 importFrom(utils,head)

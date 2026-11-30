@@ -275,7 +275,7 @@ fetchOrGenerateDefinitions <- function(targets,
                               whitespace = "[ \t\r\n\u00A0]"))
     nContextTarget <- nContextTarget + nrow(phenotypeTargetCategories)
 
-    cacheFileName <- paste0(digest::digest(phenotypeTargetCategories), ".rds")
+    cacheFileName <- paste0(hashObject(phenotypeTargetCategories), ".rds")
     definitionsForTarget <- withCache({
       fetchOrGenerateDefinitionsSingleTarget(phenotypeTargetCategories = phenotypeTargetCategories,
                                              existingDefinitionData = existingDefinitionData,

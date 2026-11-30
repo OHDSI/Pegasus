@@ -302,7 +302,7 @@ insertInclusionRuleNames <- function(connectionDetails = NULL,
 
   # Insert the inclusion rules
   if (nrow(inclusionRules) > 0) {
-    rlang::inform("Inserting inclusion rule names")
+    message("Inserting inclusion rule names")
     DatabaseConnector::insertTable(
       connection = connection,
       databaseSchema = cohortDatabaseSchema,

@@ -1,3 +1,6 @@
+library(testthat)
+# source("tests/testthat/helper-database.R")
+
 uploadTestPhenotypes <- function(connection, names = c("Asthma", "Copd")) {
   Pegasus::uploadPhenotypes(
     data.frame(phenotypeName = names, clinicalDefinition = paste("definition of", names)),
@@ -154,36 +157,36 @@ test_that("only one ATLAS instance can be registered", {
   )
 })
 
-test_that("updatePhenotypes changes the draft and valid flags only for the named phenotypes", {
+test_that("updatePhenotypeStatus changes the draft and valid flags only for the named phenotypes", {
   connection <- createTestPegasusConnection()
   uploadTestPhenotypes(connection, c("Asthma", "Copd", "Gout"))
   getStatus <- function() {
     Pegasus::downloadPhenotypes(pegasusConnection = connection, pegasusDatabaseSchema = testSchema) |>
       arrange(.data$phenotypeId)
   }
-  Pegasus::updatePhenotypes(data.frame(phenotypeName = "Asthma"),
-                            draft = 1,
-                            valid = 1,
-                            pegasusConnection = connection,
-                            pegasusDatabaseSchema = testSchema)
+  Pegasus::updatePhenotypeStatus(data.frame(phenotypeId = 1),
+                                 draft = 1,
+                                 valid = 1,
+                                 pegasusConnection = connection,
+                                 pegasusDatabaseSchema = testSchema)
   expect_equal(getStatus()$draft, c(1, 0, 0))
 
-  Pegasus::updatePhenotypes(data.frame(phenotypeName = "Copd"),
-                            draft = 0,
-                            valid = 0,
-                            pegasusConnection = connection,
-                            pegasusDatabaseSchema = testSchema)
+  Pegasus::updatePhenotypeStatus(data.frame(phenotypeId = 2),
+                                 draft = 0,
+                                 valid = 0,
+                                 pegasusConnection = connection,
+                                 pegasusDatabaseSchema = testSchema)
   expect_equal(getStatus()$valid, c(1, 0, 1))
 })
 
-test_that("updatePhenotypes fails for phenotypes that do not exist", {
+test_that("updatePhenotypeStatus fails for phenotypes that do not exist", {
   connection <- createTestPegasusConnection()
   uploadTestPhenotypes(connection)
   expect_error(
-    Pegasus::updatePhenotypes(data.frame(phenotypeName = "Unknown"),
-                              pegasusConnection = connection,
-                              pegasusDatabaseSchema = testSchema),
-    "Unknown"
+    Pegasus::updatePhenotypeStatus(data.frame(phenotypeId = 1234),
+                                   pegasusConnection = connection,
+                                   pegasusDatabaseSchema = testSchema),
+    "Phenotypes not found in database"
   )
 })
 

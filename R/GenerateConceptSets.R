@@ -90,7 +90,7 @@ generateConceptSets  <- function(conceptSetTargetDefinitions,
                               vocabDatabaseSchema = databaseReference$cdmDatabaseSchema)
   },
   cacheFolder = cacheFolder,
-  fileName = sprintf("conceptOnly_%s.rds", digest::digest(needConceptOnly))
+  fileName = sprintf("conceptOnly_%s.rds", hashObject(needConceptOnly))
   )
 
   conceptPlusDescendantsConceptSets <- withCache({
@@ -100,7 +100,7 @@ generateConceptSets  <- function(conceptSetTargetDefinitions,
                               vocabDatabaseSchema = databaseReference$cdmDatabaseSchema)
   },
   cacheFolder = cacheFolder,
-  fileName = sprintf("conceptWithDescendants_%s.rds", digest::digest(needConceptPlusDescendants))
+  fileName = sprintf("conceptWithDescendants_%s.rds", hashObject(needConceptPlusDescendants))
   )
 
   if (nrow(needFullConceptSet) == 0) {
@@ -172,7 +172,7 @@ generateSimpleConceptSets <- function(targetDefinitions,
 createFullConceptSet <- function(row, llmClient, databaseReference, cacheFolder) {
   hasCacheFolder <- !is.null(cacheFolder)
   folder <- file.path(cacheFolder,
-                      digest::digest(select(row, "conceptSetName", "clinicalDefinition")))
+                      hashObject(select(row, "conceptSetName", "clinicalDefinition")))
   if (hasCacheFolder && file.exists(file.path(folder, "ConceptSetExpression.json"))) {
     conceptSetExpression <- readLines(file.path(folder, "ConceptSetExpression.json"))
     cost <- 0

@@ -236,14 +236,13 @@ mapToConcepts <- function(termsPerCategory,
         group_by(.data$term) |>
         summarise(
           candidates = list(
-            purrr::pmap(
+            lapply(seq_along(.data$conceptId), function(i) {
               list(
-                conceptId = .data$conceptId,
-                conceptName = .data$conceptName,
-                recordCount = .data$recordCount
-              ),
-              list
-            )
+                conceptId = .data$conceptId[i],
+                conceptName = .data$conceptName[i],
+                recordCount = .data$recordCount[i]
+              )
+            })
           ),
           .groups = "drop"
         ) |>

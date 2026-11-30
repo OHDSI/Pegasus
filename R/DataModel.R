@@ -1249,12 +1249,12 @@ updatePhenotypeStatus <- function(phenotypes,
     snakeCaseToCamelCase = TRUE
   )
   currentAndNewStatus <- phenotypes |>
-    select("phenotypeId", "phenotypeName") |>
+    select("phenotypeId") |>
     left_join(currentStatus, by = join_by("phenotypeId"))
   missing <- currentAndNewStatus |>
     filter(is.na(.data$draft))
   if (nrow(missing) > 0) {
-    stop(sprintf("Phenotypes not found in database: '%s'", paste(missing$phenotypeName, collapse = "', '")))
+    stop(sprintf("Phenotypes not found in database: %s", paste(missing$phenotypeId, collapse = ", ")))
   }
 
   toUpdateDraft <- currentAndNewStatus |>

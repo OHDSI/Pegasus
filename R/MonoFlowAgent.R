@@ -481,14 +481,16 @@ listConceptSets <- function(context) {
            "overallPersons") |>
     slice_head(n =1, by = c("conceptSetName",
                             "hasDescendants",
-                            "cdmSourceAbbreviation")) |>
-    tidyr::pivot_wider(
-      id_cols = c("conceptSetName", "hasDescendants"),
-      names_from = "cdmSourceAbbreviation",
-      values_from = "overallPersons",
-      names_prefix = "persons in ",
-      values_fill = 0
-    ) |>
+                            "cdmSourceAbbreviation"))
+  wide <- distinct(subset, .data$conceptSetName, .data$hasDescendants)
+  rowKeys <- paste(wide$conceptSetName, wide$hasDescendants)
+  for (abbreviation in unique(subset$cdmSourceAbbreviation)) {
+    values <- subset[subset$cdmSourceAbbreviation == abbreviation, ]
+    persons <- values$overallPersons[match(rowKeys, paste(values$conceptSetName, values$hasDescendants))]
+    persons[is.na(persons)] <- 0
+    wide[[paste0("persons in ", abbreviation)]] <- persons
+  }
+  subset <- wide |>
     arrange(.data$conceptSetName)
   table <- formatPipeTable(subset)
   return(table)

@@ -157,7 +157,9 @@ agentConceptSets <- function() {
 createAgentPegasusConnection <- function(envir = parent.frame()) {
   connection <- createTestPegasusConnection(envir)
   conceptSets <- agentConceptSets()
-  counts <- tidyr::expand_grid(conceptSetId = conceptSets$conceptSetId, databaseId = 1:2) |>
+  counts <- expand.grid(databaseId = 1:2, conceptSetId = conceptSets$conceptSetId) |>
+    select("conceptSetId", "databaseId") |>
+    arrange(.data$conceptSetId, .data$databaseId) |>
     mutate(conditionPersons = .data$conceptSetId * 10 + .data$databaseId,
            procedurePersons = 0,
            drugPersons = 0,

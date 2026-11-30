@@ -295,7 +295,7 @@ processRequest <- function(phenotypeId,
   }
 
   # Flip draft and valid flags -----------------------------------------------------------------------------------------
-  updatePhenotypes(
+  updatePhenotypeStatus(
     phenotypes = phenotypes,
     draft = 0,
     valid = 1,

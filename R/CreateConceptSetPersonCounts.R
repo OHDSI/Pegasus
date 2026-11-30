@@ -160,7 +160,7 @@ getCountsBatch <- function(batch, databaseReference, databaseCacheFolder) {
                 tempEmulationSchema = databaseReference$tempEmulationSchema)
     },
     cacheFolder = databaseCacheFolder,
-    fileName = sprintf("%s.rds", digest::digest(circeConceptSetExpression))
+    fileName = sprintf("%s.rds", hashObject(circeConceptSetExpression))
     )
   }
   counts <- bind_rows(counts)

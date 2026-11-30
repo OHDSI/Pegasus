@@ -112,10 +112,18 @@ vectorSearch <- function(term, domains, conceptClasses = NULL, limit = 10, maxRe
   }
   url <- "https://hecate.pantheon-hds.com/api/search_standard"
 
+  queryString <- paste(
+    names(params),
+    vapply(params, utils::URLencode, character(1), reserved = TRUE),
+    sep = "=",
+    collapse = "&"
+  )
+  fullUrl <- paste0(url, "?", queryString)
+
   for (attempt in 1:maxRetries) {
-    response <- tryCatch(
+    data <- tryCatch(
       {
-        httr::GET(url, query = params)
+        jsonlite::fromJSON(fullUrl)
       },
       error = function(e) {
         message(paste("Attempt", attempt, "failed with error:", e$message))
@@ -123,19 +131,15 @@ vectorSearch <- function(term, domains, conceptClasses = NULL, limit = 10, maxRe
       }
     )
 
-    if (!is.null(response) && httr::status_code(response) == 200) {
-      content_text <- httr::content(response, "text", encoding = "UTF-8")
-      data <- jsonlite::fromJSON(content_text)
-
+    if (!is.null(data)) {
       data <- dplyr::bind_rows(data$concepts) |>
         SqlRender::snakeCaseToCamelCaseNames()
       return(data)
     }
     if (attempt < maxRetries) {
       message(sprintf(
-        "Search failed for '%s' (Status: %s). Retrying in %s seconds...",
+        "Search failed for '%s'. Retrying in %s seconds...",
         term,
-        if (is.null(response)) "Connection Error" else httr::status_code(response),
         waitTime
       ))
       Sys.sleep(waitTime)
@@ -155,6 +159,40 @@ createCostTracker <- function() {
   costTracker$amount <- 0
   class(costTracker) <- c("CostTracker", class(costTracker))
   return(costTracker)
+}
+
+# MD5 hash of an arbitrary R object, used for cache file names.
+hashObject <- function(object) {
+  file <- tempfile()
+  on.exit(unlink(file))
+  saveRDS(object, file, compress = FALSE, version = 2)
+  # Skip the serialization header, which contains the R version
+  bytes <- readBin(file, "raw", n = file.size(file))
+  writeBin(bytes[-seq_len(14)], file)
+  return(unname(tools::md5sum(file)))
+}
+
+# Jenkins one-at-a-time hash returning a signed 32-bit integer (identical to digest::digest2int).
+hashStringToInt <- function(string, seed = 0L) {
+  modulus <- 2^32
+  xor32 <- function(a, b) {
+    high <- bitwXor(as.integer(a %/% 65536), as.integer(b %/% 65536))
+    low <- bitwXor(as.integer(a %% 65536), as.integer(b %% 65536))
+    return(high * 65536 + low)
+  }
+  hash <- seed %% modulus
+  for (byte in as.integer(charToRaw(string))) {
+    hash <- (hash + byte) %% modulus
+    hash <- (hash + hash * 1024) %% modulus
+    hash <- xor32(hash, hash %/% 64)
+  }
+  hash <- (hash + hash * 8) %% modulus
+  hash <- xor32(hash, hash %/% 2048)
+  hash <- (hash + hash * 32768) %% modulus
+  if (hash >= 2^31) {
+    hash <- hash - modulus
+  }
+  return(as.integer(hash))
 }
 
 normalizeName <- function(name) {
@@ -220,7 +258,7 @@ createDatabaseReference <- function(databaseName,
                                     workDatabaseSchema = NULL,
                                     workCohortTable = NULL,
                                     workConceptSetTable = NULL,
-                                    databaseId = digest::digest2int(cdmDatabaseSchema)) {
+                                    databaseId = hashStringToInt(cdmDatabaseSchema)) {
 
   databaseReference <- list()
   for (name in names(formals(createDatabaseReference))) {

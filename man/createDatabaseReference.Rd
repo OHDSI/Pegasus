@@ -18,7 +18,7 @@ createDatabaseReference(
   workDatabaseSchema = NULL,
   workCohortTable = NULL,
   workConceptSetTable = NULL,
-  databaseId = digest::digest2int(cdmDatabaseSchema)
+  databaseId = hashStringToInt(cdmDatabaseSchema)
 )
 }
 \arguments{
