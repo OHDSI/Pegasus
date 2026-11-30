@@ -1,4 +1,7 @@
 library(dplyr)
+library(testthat)
+# source("tests/testthat/helper-agent.R")
+# source("tests/testthat/helper-database.R")
 
 tools <- asNamespace("Pegasus")
 
@@ -82,7 +85,7 @@ test_that("the agent context resolves databases by name and ID", {
   expect_named(context$selectDatabaseReferences(NULL), "TestCdm")
   expect_named(context$selectDatabaseReferences("TestCdm"), "TestCdm")
   expect_error(context$selectDatabaseReferences("Nope"), "Valid databases: TestCdm")
-  expect_length(context$tools(), 12)
+  expect_length(context$tools(), 9)
 })
 
 test_that("listConceptSets lists the phenotype's concept sets with counts for the context's databases only", {

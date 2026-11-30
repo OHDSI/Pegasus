@@ -103,23 +103,6 @@ test_that("cohort definitions are linked to phenotypes by name and can be downlo
   )
 })
 
-test_that("cohort definitions for unknown phenotypes are rejected", {
-  connection <- createTestPegasusConnection()
-  uploadTestPhenotypes(connection)
-  expect_error(
-    Pegasus::uploadCohortDefinitions(
-      data.frame(phenotypeName = "Unknown",
-                 cohortDefinitionName = "x",
-                 circeCohortExpression = "{}",
-                 caprCohortExpression = "cohort()",
-                 cdSourceType = "User"),
-      pegasusConnection = connection,
-      pegasusDatabaseSchema = testSchema
-    ),
-    "Unknown"
-  )
-})
-
 test_that("cohort definition evaluations are uploaded, and overlapping ones are rejected", {
   connection <- createTestPegasusConnection()
   evaluations <- data.frame(

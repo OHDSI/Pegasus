@@ -11,8 +11,8 @@ pegasusConnectionDetails <- DatabaseConnector::createConnectionDetails(
   password = Sys.getenv("PEGASUS_DB_PASSWORD")
 )
 
-# pegasusDatabaseSchema <- Sys.getenv("PEGASUS_DATABASE_SCHEMA")
-pegasusDatabaseSchema <- "pegasus_backend_test"
+pegasusDatabaseSchema <- Sys.getenv("PEGASUS_DATABASE_SCHEMA")
+# pegasusDatabaseSchema <- "pegasus_backend_test"
 
 options(sqlRenderTempEmulationSchema = "scratch.scratch_mschuemi")
 

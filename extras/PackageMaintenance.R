@@ -50,3 +50,47 @@ standardConceptSets <- bind_rows(
 )
 readr::write_csv(standardConceptSets, "inst/StandardConceptSets.csv")
 DatabaseConnector::disconnect(connection)
+
+# Grant access to account:
+pegasusConnectionDetails <- DatabaseConnector::createConnectionDetails(
+  dbms = Sys.getenv("PEGASUS_DBMS"),
+  server = Sys.getenv("PEGASUS_SERVER"),
+  connectionString = Sys.getenv("PEGASUS_CONNECTION_STRING"),
+  user = Sys.getenv("PEGASUS_DB_USER"),
+  password = Sys.getenv("PEGASUS_DB_PASSWORD")
+)
+pegasusDatabaseSchema <- Sys.getenv("PEGASUS_DATABASE_SCHEMA")
+readOnlyUser <- Sys.getenv("PEGASUS_DB_RO_USER")
+
+connection <- DatabaseConnector::connect(pegasusConnectionDetails)
+sql <- "
+GRANT USAGE ON SCHEMA @schema TO \"@user\";
+GRANT SELECT ON ALL TABLES IN SCHEMA @schema TO \"@user\";
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA @schema
+GRANT SELECT ON TABLES TO \"@user\";
+"
+DatabaseConnector::renderTranslateExecuteSql(
+  connection = connection,
+  sql = sql,
+  schema = pegasusDatabaseSchema,
+  user = readOnlyUser
+)
+DatabaseConnector::disconnect(connection)
+newConnection <- DatabaseConnector::connect(
+  dbms = Sys.getenv("PEGASUS_DBMS"),
+  server = Sys.getenv("PEGASUS_SERVER"),
+  connectionString = Sys.getenv("PEGASUS_CONNECTION_STRING"),
+  user = readOnlyUser,
+  password = Sys.getenv("PEGASUS_DB_RO_PASSWORD")
+)
+sql <- "
+SELECT COUNT(*)
+FROM @schema.phenotype;
+"
+DatabaseConnector::renderTranslateQuerySql(
+  connection = newConnection,
+  sql = sql,
+  schema = pegasusDatabaseSchema
+)
+DatabaseConnector::disconnect(newConnection)
