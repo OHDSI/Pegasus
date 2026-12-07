@@ -45,7 +45,8 @@ Suggests:
 	withr,
 	knitr,
 	rmarkdown,
-	PhenotypeTemplates
+	PhenotypeTemplates,
+	RJSONIO
 Remotes:
   ohdsi/Phenelope,
   ohdsi/Keeper@develop,

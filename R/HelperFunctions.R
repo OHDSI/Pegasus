@@ -420,44 +420,57 @@ insertCohortDefinitionsInAtlas <- function(cohortDefinitions, baseUrl) {
   return(cohortDefinitions)
 }
 
-quoteSqlString <- function(value) {
-  paste0("'", gsub("'", "''", value, fixed = TRUE), "'")
+#' Insert cohort definitions in ATLAS
+#'
+#' @description
+#' Inserts cohort definitions into an OHDSI Web API (ATLAS). If a cohort definition with the name already exists it is
+#' assumed to be the same, and the ATLAS cohort definition ID is retrieved.
+#'
+#' Assumes `ROhdsiWebApi::authorizeWebApi()` has already been called if needed.
+#'
+#'
+#' @param cohortIds The ATLAS cohort IDs of the definitions to fetch.
+#' @param phenotypeId The phenotype ID to use for these cohort definitions.
+#' @param baseUrl The base URL of the OHDSI Web API.
+#'
+#' @returns
+#' Returns a tibble with cohort definitions that can be uploaded with [uploadCohortDefinitions()].
+#'
+#' @export
+getCohortDefinitionsFromAtlas <- function(cohortIds, phenotypeId, baseUrl) {
+  errorMessages <- checkmate::makeAssertCollection()
+  checkmate::assertIntegerish(cohortIds, min.len = 1, add = errorMessages)
+  checkmate::assertInt(phenotypeId, add = errorMessages)
+  checkmate::assertCharacter(baseUrl, len = 1, add = errorMessages)
+  checkmate::reportAssertions(errorMessages)
+
+  cohorts <- ROhdsiWebApi::getDefinitionsMetadata(baseUrl, "cohort")
+  cohorts <- cohorts |>
+    filter(.data$id %in% (cohortIds))
+  missingCohortIds <- cohortIds[!cohortIds %in% cohorts$id]
+  if (length(missingCohortIds) > 0) {
+    stop(sprintf("Could not find cohorts with IDs: %s", paste(missingCohortIds, collapse = ", ")))
+  }
+  getDefinition <- function(cohortId) {
+    definition <- ROhdsiWebApi::getCohortDefinition(cohortId, baseUrl = baseUrl)
+    # Need RSJONIO to handle names vectors:
+    json <- RJSONIO::toJSON(definition$expression, digits = 23, pretty = TRUE)
+    capr <- circeToCaprCohortDefinition(json)
+    return(tibble(
+      cohortDefinitionName = definition$name,
+      phenotypeId = phenotypeId,
+      circeCohortExpression = json,
+      caprCohortExpression = capr,
+      cdSourceType = "User",
+      valid = 1,
+      atlasCohortDefinitionId = definition$id,
+    ))
+  }
+  cohortDefinitions <- lapply(cohortIds, getDefinition)
+  cohortDefinitions <- bind_rows(cohortDefinitions)
+  return(cohortDefinitions)
 }
 
-removeExistingPhenotypes <- function(phenotypes,
-                                     table,
-                                     label = "data",
-                                     pegasusConnection = NULL,
-                                     pegasusConnectionDetails = NULL,
-                                     pegasusDatabaseSchema = NULL) {
-  if (!is.null(pegasusConnectionDetails)) {
-    pegasusConnection <- DatabaseConnector::connect(pegasusConnectionDetails)
-    on.exit(DatabaseConnector::disconnect(pegasusConnection))
-  }
-  if (!is.null(pegasusConnection)) {
-    sql <- "
-      SELECT DISTINCT phenotype_id
-      FROM @database_schema.@table;
-    "
-    existingPhenotypeIds <- DatabaseConnector::renderTranslateQuerySql(
-      connection = pegasusConnection,
-      sql = sql,
-      database_schema = pegasusDatabaseSchema,
-      table = table,
-      snakeCaseToCamelCase = TRUE
-    ) |>
-      pull(.data$phenotypeId)
-
-    skippingPhenotypes <- phenotypes |>
-      filter(.data$phenotypeId %in% existingPhenotypeIds)
-    if (nrow(skippingPhenotypes) > 0) {
-      message(sprintf("- Skipping %d of %d phenotypes that already have %s.",
-                      nrow(skippingPhenotypes),
-                      nrow(phenotypes),
-                      label))
-      phenotypes <- phenotypes |>
-        filter(!.data$phenotypeId %in% existingPhenotypeIds)
-    }
-  }
-  return(phenotypes)
+quoteSqlString <- function(value) {
+  paste0("'", gsub("'", "''", value, fixed = TRUE), "'")
 }

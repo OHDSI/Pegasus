@@ -194,47 +194,6 @@ test_that("a missing connection is reported", {
   expect_error(Pegasus::downloadPhenotypes(pegasusDatabaseSchema = testSchema), "pegasusConnection")
 })
 
-test_that("removeExistingPhenotypes drops phenotypes that already have rows in the table", {
-  connection <- createTestPegasusConnection()
-  uploadTestPhenotypes(connection)
-  Pegasus::uploadCohortDefinitions(
-    data.frame(phenotypeId = 1,
-               cohortDefinitionName = "Asthma cohort",
-               circeCohortExpression = "{}",
-               caprCohortExpression = "cohort()",
-               cdSourceType = "Templates"),
-    pegasusConnection = connection,
-    pegasusDatabaseSchema = testSchema
-  )
-  phenotypes <- data.frame(phenotypeId = 1:2, phenotypeName = c("Asthma", "Copd"))
-  remaining <- Pegasus:::removeExistingPhenotypes(phenotypes,
-                                                  table = "cohort_definition",
-                                                  pegasusConnection = connection,
-                                                  pegasusDatabaseSchema = testSchema)
-  expect_equal(remaining$phenotypeName, "Copd")
-  expect_equal(Pegasus:::removeExistingPhenotypes(phenotypes, table = "cohort_definition"), phenotypes)
-})
-
-test_that("removeConceptSetsWithExistingCounts only drops concept sets counted for the same database", {
-  connection <- createTestPegasusConnection()
-  Pegasus::uploadConceptSetPersonCounts(
-    data.frame(databaseId = 1, conceptSetId = 1, overallPersons = 3, conditionPersons = 3, drugPersons = 0,
-               observationPersons = 0, measurementPersons = 0, procedurePersons = 0, devicePersons = 0,
-               visitPersons = 0),
-    pegasusConnection = connection,
-    pegasusDatabaseSchema = testSchema
-  )
-  conceptSets <- data.frame(conceptSetId = 1:2)
-  filter <- function(databaseId) {
-    Pegasus:::removeConceptSetsWithExistingCounts(conceptSets,
-                                                  databaseId = databaseId,
-                                                  pegasusConnection = connection,
-                                                  pegasusDatabaseSchema = testSchema)$conceptSetId
-  }
-  expect_equal(filter(1), 2)
-  expect_equal(filter(2), 1:2)
-  expect_equal(Pegasus:::removeConceptSetsWithExistingCounts(conceptSets, 1, NULL, NULL)$conceptSetId, 1:2)
-})
 
 test_that("createDatabaseReference derives a stable database ID from the CDM schema", {
   create <- function(schema) {

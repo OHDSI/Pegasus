@@ -16,7 +16,8 @@ processRequest(
 
 \item{databaseIds}{A vector of database IDs.}
 
-\item{cohortCreationApproaches}{A vector of strings with possible values 'templates' and 'monoflow'.}
+\item{cohortCreationApproaches}{A vector of strings with possible values 'templates' and 'monoflow', indicating the
+approaches that will be used to generate cohort definitions.}
 
 \item{pegasusConfig}{A Pegasus config object as created by \code{createPegasusConfig()}}
 }

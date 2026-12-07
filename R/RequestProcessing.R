@@ -105,7 +105,8 @@ MONO_FLOW <- "monoflow"
 #'
 #' @param phenotypeId The phenotype ID.
 #' @param databaseIds A vector of database IDs.
-#' @param cohortCreationApproaches A vector of strings with possible values 'templates' and 'monoflow'.
+#' @param cohortCreationApproaches A vector of strings with possible values 'templates' and 'monoflow', indicating the
+#'                                 approaches that will be used to generate cohort definitions.
 #' @param pegasusConfig A Pegasus config object as created by `createPegasusConfig()`
 #'
 #' @returns

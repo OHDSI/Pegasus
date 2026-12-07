@@ -1355,3 +1355,92 @@ updatePhenotypeName <- function(phenotypeId,
   invisible(NULL)
 }
 
+#' Delete phenotype(s)
+#'
+#' @template Phenotypes
+#' @param cascade Delete all records in other tables referencing the phenotypes as well.
+#' @template PegasusConnectionDetails
+#'
+#' @returns
+#' Returns nothing. Is executed for deleting the data on the server.
+#'
+#' @export
+deletePhenotype <- function(phenotypes,
+                            cascade = TRUE,
+                            pegasusConnection = NULL,
+                            pegasusConnectionDetails = NULL,
+                            pegasusDatabaseSchema) {
+  errorMessages <- checkmate::makeAssertCollection()
+  checkmate::assertDataFrame(phenotypes, min.rows = 1, add = errorMessages)
+  checkmate::assertNames(colnames(phenotypes), must.include = c(
+    "phenotypeId"
+  ), add = errorMessages)
+  checkmate::assertIntegerish(phenotypes$phenotypeId, add = errorMessages)
+  checkmate::assertLogical(cascade, len = 1, add = errorMessages)
+  checkmate::assertClass(pegasusConnection, "DatabaseConnectorConnection", null.ok = TRUE, add = errorMessages)
+  checkmate::assertClass(pegasusConnectionDetails, "ConnectionDetails", null.ok = TRUE, add = errorMessages)
+  checkmate::assertCharacter(pegasusDatabaseSchema, len = 1, add = errorMessages)
+  checkmate::reportAssertions(errorMessages)
+  if (is.null(pegasusConnection) && is.null(pegasusConnectionDetails)) {
+    stop("Must provide either pegasusConnection or pegasusConnectionDetails")
+  }
+  if (is.null(pegasusConnection)) {
+    pegasusConnection <- DatabaseConnector::connect(pegasusConnectionDetails)
+    on.exit(DatabaseConnector::disconnect(pegasusConnection))
+  }
+
+  phenotypeIds <- unique(phenotypes$phenotypeId)
+
+  if (cascade) {
+    sql <- "
+    DELETE FROM @database_schema.phenotype_meta_data
+    WHERE phenotype_id IN (@phenotype_ids);
+
+    DELETE FROM @database_schema.draft_concept_set_target
+    WHERE phenotype_id IN (@phenotype_ids);
+
+    DELETE FROM @database_schema.draft_target_to_concept_set
+    WHERE phenotype_id IN (@phenotype_ids);
+
+    DELETE FROM @database_schema.phenotype_to_concept_set
+    WHERE phenotype_id IN (@phenotype_ids);
+
+    DELETE FROM @database_schema.cohort_definition_evaluation
+    WHERE cohort_definition_id IN (
+      SELECT cohort_definition_id
+      FROM @database_schema.cohort_definition
+      WHERE phenotype_id IN (@phenotype_ids)
+    );
+
+    DELETE FROM @database_schema.cohort_definition_to_concept_set
+    WHERE cohort_definition_id IN (
+      SELECT cohort_definition_id
+      FROM @database_schema.cohort_definition
+      WHERE phenotype_id IN (@phenotype_ids)
+    );
+
+    DELETE FROM @database_schema.cohort_definition
+    WHERE phenotype_id IN (@phenotype_ids);
+  "
+    DatabaseConnector::renderTranslateExecuteSql(
+      connection = pegasusConnection,
+      sql = sql,
+      database_schema = pegasusDatabaseSchema,
+      phenotype_ids = phenotypeIds
+    )
+  }
+
+  sql <- "
+    DELETE FROM @database_schema.phenotype
+    WHERE phenotype_id IN (@phenotype_ids);
+  "
+  DatabaseConnector::renderTranslateExecuteSql(
+    connection = pegasusConnection,
+    sql = sql,
+    database_schema = pegasusDatabaseSchema,
+    phenotype_ids = phenotypeIds
+  )
+  message(sprintf("Deleted %d phenotype(s)", length(phenotypeIds)))
+
+  invisible(NULL)
+}
