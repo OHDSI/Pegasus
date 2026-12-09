@@ -74,11 +74,9 @@ for (i in seq_along(cdmDatabaseSchemas)) {
 
 # Connections to LLMS --------------------------------------------------------------------------------------------------
 # Used for various processing steps
-llmClient <- ellmer::chat_azure_openai(
-  endpoint = keyring::key_get("genai_openai_endpoint"),
-  api_version = "2024-12-01-preview",
-  model = "o3",
-  credentials = function() keyring::key_get("genai_api_gpt4_key")
+llmClient <- Helios::chat_jnj_gemini(
+  model = "gemini-3.8-flash",
+  credentials = function() keyring::key_get("genai_gemini_key")
 )
 
 llmClientFrontier <- Helios::chat_jnj_bedrock(

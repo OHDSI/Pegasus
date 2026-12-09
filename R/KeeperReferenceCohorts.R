@@ -57,11 +57,11 @@ createKeeperReferenceCohorts <- function(phenotypes,
   ParallelLogger::addDefaultFileLogger(file.path(workFolder, "log.txt"), name = "KEEPER_LOGGER")
 
   phenotypeDatabases <- lapply(databaseReferences, removeFinishedKeeperReferenceCohortJobs, phenotypes = phenotypes)
-  phenotypeDatabases <- bind_rows(phenotypeDatabases)
+  phenotypeDatabases <- bind_rows(phenotypeDatabases) |>
+    mutate(phenotypeFolder =  file.path(workFolder, sprintf("Phenotype_%d", .data$phenotypeId)))
 
   remainingPhenotypes <- phenotypeDatabases |>
-    distinct(.data$phenotypeId, .data$phenotypeName, .data$clinicalDefinition) |>
-    mutate(phenotypeFolder =  file.path(workFolder, sprintf("Phenotype_%d", .data$phenotypeId)))
+    distinct(.data$phenotypeId, .data$phenotypeName, .data$clinicalDefinition, .data$phenotypeFolder)
   for (i in seq_len(nrow(remainingPhenotypes))) {
     createKeeperConceptSets(
       phenotype = remainingPhenotypes[i, ],
@@ -265,7 +265,8 @@ uploadReferenceCohortsAndProfiles <- function(phenotypes,
           referenceCohortTableNames = Keeper::createReferenceCohortTableNames(databaseReference$referenceCohortTable),
           referenceCohortDefinitionId = row$phenotypeId,
           createReferenceCohortTables = FALSE,
-          stratifiedReviews = llmReviews
+          stratifiedReviews = llmReviews,
+          tempEmulationSchema = databaseReference$tempEmulationSchema
         )
         status$referenceCohortSize[i] <- nrow(llmReviews$llmReviews)
 
@@ -338,7 +339,7 @@ createKeeperConceptSets <- function(phenotype,
                   phenotype$phenotypeName,
                   phenotype$phenotypeId))
 
-  dir.create(phenotype$phenotypeFolder)
+  dir.create(phenotype$phenotypeFolder, showWarnings = FALSE)
 
   fileName <- file.path(phenotype$phenotypeFolder, "KeeperConceptSets.csv")
 
@@ -412,7 +413,7 @@ createKeeperReferenceCohort <- function(phenotype,
         tempEmulationSchema = databaseReference$tempEmulationSchema,
         sensitiveCohortDatabaseSchema = databaseReference$sensitiveCohortDatabaseSchema,
         sensitiveCohortTable = databaseReference$sensitiveCohortTable,
-        sensitiveCohortDefinitionId = phenotype$cohortId,
+        sensitiveCohortDefinitionId = phenotype$phenotypeId,
         keeperConceptSets = conceptSets,
         client = llmClient,
         costTracker = keeperCostTracker,

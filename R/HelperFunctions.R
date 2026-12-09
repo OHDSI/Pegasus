@@ -105,7 +105,7 @@ vectorSearch <- function(term, domains, conceptClasses = NULL, limit = 10, maxRe
   params <- list(
     q = term,
     domain_id = paste(domains, collapse = ","),
-    limit = limit
+    limit = as.character(limit)
   )
   if (!is.null(conceptClasses)) {
     params$concept_class_id <- paste(conceptClasses, collapse = ",")

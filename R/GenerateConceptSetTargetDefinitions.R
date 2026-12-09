@@ -304,7 +304,7 @@ fetchOrGenerateDefinitions <- function(targets,
                       nContextTarget,
                       nMatched,
                       nContextTarget - nMatched,
-                      costTracker$amount))
+                      costTracker$amount- startCost))
     }
   }
   definitions <- bind_rows(definitions) |>

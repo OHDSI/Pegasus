@@ -79,10 +79,12 @@ generateCohortDefinitionssUsingTemplates <- function(phenotypes,
     connection = pegasusConnection,
     sql = sql,
     database_schema = pegasusDatabaseSchema,
-    phenotype_ids = phenotypes$phenotypeId
-  )
+    phenotype_ids = phenotypes$phenotypeId,
+    snakeCaseToCamelCase = TRUE
+  ) |>
+    pull(.data$phenotypeId)
   if (length(existingPhenotypeIds) > 0) {
-    message(sprintf("- Skipping %d of %d phenotypes that already have teamplated cohort definitions.",
+    message(sprintf("- Skipping %d of %d phenotypes that already have templated cohort definitions.",
                     length(existingPhenotypeIds),
                     nrow(phenotypes)))
     phenotypes <- phenotypes |>
@@ -134,6 +136,7 @@ generateCohortDefinitionssUsingTemplates <- function(phenotypes,
       )
 
       tibble(
+        phenotypeId = phenotype$phenotypeId,
         phenotypeName = phenotype$phenotypeName,
         cohortDefinitionName = templateCds$cohortName,
         circeCohortExpression = templateCds$json,
@@ -142,7 +145,7 @@ generateCohortDefinitionssUsingTemplates <- function(phenotypes,
       )
     },
     cacheFolder = workFolder,
-    fileName = sprintf("%s.csv", gsub("[^[:alnum:]]+", "", phenotype$phenotypeName))
+    fileName = sprintf("cohorts_%d.csv", phenotype$phenotypeId)
     )
 
     cohortDefinitions[[i]] <- definitionsForPhenotype
@@ -221,7 +224,10 @@ downloadAndUnionConceptSets <- function(phenotypes,
 
   groups <- phenotypeToConceptSets |>
     filter(.data$pertains == "Disease of interest") |>
-    group_by(.data$phenotypeId, .data$bucket) |>
+    inner_join(phenotypes |>
+                 select("phenotypeId", "phenotypeName"),
+               by = join_by("phenotypeId")) |>
+    group_by(.data$phenotypeId, .data$phenotypeName, .data$bucket) |>
     group_split()
 
   batchSize <- 25
