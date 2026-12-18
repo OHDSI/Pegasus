@@ -1140,12 +1140,13 @@ downloadPhenotypeToConceptSets <- function(phenotypeIds = NULL,
     FROM @database_schema.phenotype_to_concept_set
     INNER JOIN @database_schema.concept_set
       ON phenotype_to_concept_set.concept_set_id = concept_set.concept_set_id
-    WHERE phenotype_id IN (@phenotype_ids);
+    {@has_phenotype_ids} ? {WHERE phenotype_id IN (@phenotype_ids)};
   "
   result <-  DatabaseConnector::renderTranslateQuerySql(
     connection =  pegasusConnection,
     sql = sql,
     database_schema = pegasusDatabaseSchema,
+    has_phenotype_ids = !is.null(phenotypeIds),
     phenotype_ids = phenotypeIds,
     snakeCaseToCamelCase = TRUE
   )

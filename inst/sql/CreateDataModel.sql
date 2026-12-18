@@ -34,7 +34,6 @@ CREATE TABLE @database_schema.draft_concept_set_target (
   match_type VARCHAR NOT NULL -- 'Verbatim', `Vector`, or `None`
 );
 
--- May still change
 CREATE TABLE @database_schema.draft_target_to_concept_set (
   phenotype_id INT NOT NULL,
   pertains VARCHAR NOT NULL, -- 'doi' or 'alternative diagnoses'

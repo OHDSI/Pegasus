@@ -75,7 +75,7 @@ generatePhenotypeMetaData <- function(phenotypes,
   promptFile <- system.file("prompts", "GeneratePhenotypeMetaData.txt", package = "Pegasus")
   systemPrompt <- paste(readLines(promptFile), collapse = "\n")
 
-  nullableInteger <- ellmer::type_from_schema(text = "{\"type\": [\"integer\", \"null\"]}")
+  nullableInteger <- ellmer::type_from_schema(text = "{\"type\": \"integer\", \"nullable\": true}")
 
   outputType <- ellmer::type_object(
     condition_name = ellmer::type_string(),
@@ -86,8 +86,8 @@ generatePhenotypeMetaData <- function(phenotypes,
     sex_constraint = ellmer::type_enum(values = c("BOTH_SEXES", "FEMALE_ONLY", "MALE_ONLY")),
     min_age_years = ellmer::type_integer(),
     max_age_years = nullableInteger,
-    minimum_interepisode_gap_days = ellmer::type_integer(),
-    recommended_cohort_exit = ellmer::type_enum(values = c("END_OF_CONTINUOUS_OBSERVATION", "FIXED_WINDOW_FROM_INDEX", "END_OF_ERA_WITH_PERSISTENCE_GAP")),
+    minimum_interepisode_gap_days = nullableInteger,
+    recommended_cohort_exit = ellmer::type_enum(values = c("END_OF_CONTINUOUS_OBSERVATION", "FIXED_WINDOW_FROM_INDEX", "END_OF_ERA_WITH_PERSISTENCE_GAP", NULL)),
     recommended_exit_days = nullableInteger,
     has_discrete_recorded_symptoms = ellmer::type_boolean(),
     requires_diagnostic_test_or_procedure = ellmer::type_boolean(),
@@ -113,7 +113,7 @@ generatePhenotypeMetaData <- function(phenotypes,
         costTracker = costTracker,
         outputType = outputType
       )
-      metaData[[i]] <- as_tibble(lapply(response, function(x) if (is.null(x)) NA_integer_ else x)) |>
+      metaData[[i]] <- as_tibble(lapply(response, function(x) if (is.null(x)) NA else x)) |>
         SqlRender::snakeCaseToCamelCaseNames() |>
         mutate(phenotypeId = phenotypes$phenotypeId[i],
                phenotypeName = phenotypes$phenotypeName[i],
